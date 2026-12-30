@@ -1,0 +1,43 @@
+name: Handroid FFmpeg
+
+on:
+  workflow_dispatch:
+    inputs:
+      x265:
+        description: "Yazılımsal H.265 (x265) eklensin mi?"
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: arthenica/ffmpeg-kit-next
+          ref: v9.0.2
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Derle
+        run: |
+          EXTRA=""
+          if [ "${{ inputs.x265 }}" = "true" ]; then EXTRA="--enable-lib-x265"; fi
+          ./nix-android.sh -p android-r27d --arch=arm64-v8a --enable-gpl \
+            --enable-lib-android-media-codec --enable-lib-android-zlib \
+            --enable-lib-x264 --enable-lib-libsvtav1 --enable-lib-dav1d \
+            --enable-lib-libvpx --enable-lib-opus --enable-lib-lame \
+            --enable-lib-libvorbis $EXTRA
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handroid-ffmpeg
+          path: prebuilt/bundle-android-aar-24-maven/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: hata-kaydi
+          path: build.log
